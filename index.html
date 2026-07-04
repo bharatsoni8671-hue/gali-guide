@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gali Guide — Apne Mohalle Ka Service Finder</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1A2B4C">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  :root {
+    --pink-deep: #C94277;
+    --pink-soft: #F3C6D6;
+    --navy: #1A2B4C;
+    --mustard: #E8A93B;
+    --paper: #FDF8F3;
+    --ink: #23222A;
+    --line: #E4DCD3;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    background: var(--navy);
+    color: var(--paper);
+    padding: 44px 0 60px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--mustard) 0%, transparent 70%);
+    opacity: 0.25;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mustard);
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(30px, 5vw, 48px);
+    font-weight: 600;
+    line-height: 1.1;
+    max-width: 600px;
+  }
+
+  h1 span { color: var(--pink-soft); font-style: italic; }
+
+  .subhead {
+    margin-top: 14px;
+    font-size: 16px;
+    color: #C9D2E3;
+    max-width: 460px;
+  }
+
+  .header-actions {
+    margin-top: 28px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .btn-primary { background: var(--pink-deep); color: white; }
+  .btn-primary:hover { background: #b13868; }
+  .btn-ghost { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.25); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.18); }
+
+  .search-bar {
+    margin-top: 24px;
+    background: var(--paper);
+    border-radius: 14px;
+    padding: 6px;
+    display: flex;
+    gap: 6px;
+    max-width: 560px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+  }
+
+  .search-bar input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 12px 14px;
+    font-size: 15px;
+    outline: none;
+    color: var(--ink);
+  }
+
+  .search-bar button {
+    background: var(--navy);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 0 22px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .categories {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 28px 0 8px;
+  }
+
+  .chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: white;
+    cursor: pointer;
+    color: var(--navy);
+    transition: all 0.15s ease;
+  }
+
+  .chip.active, .chip:hover {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-weight: 600;
+    margin: 32px 0 18px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .section-title .count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--pink-deep);
+    font-weight: 500;
+  }
+
+  .listings {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 18px;
+    padding-bottom: 40px;
+    min-height: 120px;
+  }
+
+  .card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px rgba(26,43,76,0.1);
+  }
+
+  .card .cat-tag {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mustard);
+    background: #FBF0DC;
+    padding: 4px 9px;
+    border-radius: 999px;
+  }
+
+  .card h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    padding-right: 70px;
+  }
+
+  .card .loc {
+    font-size: 13px;
+    color: #8A8577;
+    margin-bottom: 12px;
+  }
+
+  .card .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px dashed var(--line);
+    padding-top: 12px;
+    margin-top: 4px;
+  }
+
+  .rating {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--navy);
+  }
+
+  .contact-btn {
+    background: var(--pink-soft);
+    color: var(--pink-deep);
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .contact-btn:hover { background: var(--pink-deep); color: white; }
+
+  .empty, .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: #9C9688;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    grid-column: 1/-1;
+  }
+
+  /* Modal */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(26,43,76,0.55);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--paper);
+    border-radius: 18px;
+    padding: 30px;
+    max-width: 440px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 24px;
+    margin-bottom: 6px;
+  }
+
+  .modal .sub {
+    font-size: 13.5px;
+    color: #8A8577;
+    margin-bottom: 20px;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--navy);
+    margin-bottom: 6px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    font-size: 14.5px;
+    font-family: 'Inter', sans-serif;
+    background: white;
+  }
+  .field input:focus, .field select:focus {
+    outline: 2px solid var(--pink-deep);
+    outline-offset: 1px;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .modal-actions .btn-primary { flex: 1; }
+  .btn-cancel {
+    background: transparent;
+    color: var(--navy);
+    border: 1px solid var(--line);
+  }
+
+  .notice {
+    font-size: 12.5px;
+    color: #8A8577;
+    margin-top: 14px;
+    line-height: 1.5;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--navy);
+    color: white;
+    padding: 13px 22px;
+    border-radius: 10px;
+    font-size: 14px;
+    display: none;
+    z-index: 60;
+  }
+  .toast.show { display: block; }
+
+  footer {
+    text-align: center;
+    padding: 30px 0 50px;
+    font-size: 12.5px;
+    color: #9C9688;
+    font-family: 'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Jaipur • Local Directory</div>
+    <h1>Apni gali ka har <span>bharosemand</span> kaam, ek jagah.</h1>
+    <p class="subhead">Tutor, electrician, tiffin, plumber — jo bhi chahiye, apne mohalle mein hi dhoondo.</p>
+    <div class="header-actions">
+      <button class="btn btn-primary" onclick="openModal()">+ Apni service list karein</button>
+      <button class="btn btn-ghost" id="installBtn" style="display:none;" onclick="installApp()">📲 App install karein</button>
+    </div>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Kya dhundh rahe ho? e.g. tutor, plumber, tiffin...">
+      <button onclick="runSearch()">Khoje</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="categories" id="categories"></div>
+  <div class="section-title">Available services <span class="count" id="resultCount"></span></div>
+  <div class="listings" id="listings"><div class="loading">Loading listings...</div></div>
+</div>
+
+<footer>Gali Guide — providers khud yahan apni service add karte hain</footer>
+
+<!-- Signup Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2>Apni service list karein</h2>
+    <p class="sub">Ye form bharne ke baad aap turant sabko dikhne lagenge.</p>
+    <div class="field">
+      <label>Aapka naam / Business ka naam</label>
+      <input type="text" id="f-name" placeholder="e.g. Sharma Tutorial Classes">
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <select id="f-cat">
+        <option>Tutor</option>
+        <option>Electrician</option>
+        <option>Plumber</option>
+        <option>Tiffin</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Area / Mohalla</label>
+      <input type="text" id="f-loc" placeholder="e.g. Malviya Nagar">
+    </div>
+    <div class="field">
+      <label>Contact number</label>
+      <input type="tel" id="f-phone" placeholder="e.g. 98xxxxxxxx">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitProvider()">List karein</button>
+    </div>
+    <p class="notice">Ye jaankari sabko dikhegi jo is page ko kholega — private nahi rahegi.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Firebase setup
+  const firebaseConfig = {
+    apiKey: "AIzaSyDftL94Km-iydAdMoWQmJREQ2pPVLBYfFI",
+    authDomain: "gali-48fc2.firebaseapp.com",
+    projectId: "gali-48fc2",
+    storageBucket: "gali-48fc2.firebasestorage.app",
+    messagingSenderId: "174069692516",
+    appId: "1:174069692516:web:f6662e5d06cd8863a40771"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  const categories = ["Sab", "Tutor", "Electrician", "Tiffin", "Plumber", "Other"];
+  let activeCat = "Sab";
+  let query = "";
+  let allListings = [];
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function openModal() { document.getElementById('overlay').classList.add('open'); }
+  function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+
+  function renderChips() {
+    const el = document.getElementById('categories');
+    el.innerHTML = categories.map(c =>
+      `<button class="chip ${c === activeCat ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`
+    ).join('');
+  }
+
+  function setCategory(c) {
+    activeCat = c;
+    renderChips();
+    renderListings();
+  }
+
+  function runSearch() {
+    query = document.getElementById('searchInput').value.trim().toLowerCase();
+    renderListings();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('searchInput').addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') runSearch();
+    });
+    loadListings();
+  });
+
+  function loadListings() {
+    document.getElementById('listings').innerHTML = '<div class="loading">Loading listings...</div>';
+    db.collection('providers').orderBy('createdAt', 'desc').get()
+      .then((snapshot) => {
+        allListings = snapshot.docs.map(doc => doc.data());
+        renderListings();
+      })
+      .catch((err) => {
+        console.error(err);
+        allListings = [];
+        renderListings();
+      });
+  }
+
+  function submitProvider() {
+    const name = document.getElementById('f-name').value.trim();
+    const cat = document.getElementById('f-cat').value;
+    const loc = document.getElementById('f-loc').value.trim();
+    const phone = document.getElementById('f-phone').value.trim();
+
+    if (!name || !loc || !phone) {
+      showToast('Sabhi fields bharna zaroori hai');
+      return;
+    }
+
+    const entry = { name, cat, loc, phone, createdAt: Date.now() };
+
+    db.collection('providers').add(entry)
+      .then(() => {
+        showToast('Aap list ho gaye! ✓');
+        closeModal();
+        document.getElementById('f-name').value = '';
+        document.getElementById('f-loc').value = '';
+        document.getElementById('f-phone').value = '';
+        loadListings();
+      })
+      .catch((err) => {
+        console.error(err);
+        showToast('Kuch gadbad hui, dobara try karein');
+      });
+  }
+
+  function renderListings() {
+    let filtered = allListings.filter(d => {
+      const matchesCat = activeCat === "Sab" || d.cat === activeCat;
+      const matchesQuery = !query || d.name.toLowerCase().includes(query) || d.cat.toLowerCase().includes(query) || d.loc.toLowerCase().includes(query);
+      return matchesCat && matchesQuery;
+    });
+
+    document.getElementById('resultCount').textContent = `(${filtered.length})`;
+    const listEl = document.getElementById('listings');
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty">Abhi koi listing nahi hai. "+ Apni service list karein" pe click karke sabse pehle bano.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(d => `
+      <div class="card">
+        <span class="cat-tag">${d.cat}</span>
+        <h3>${escapeHtml(d.name)}</h3>
+        <div class="loc">📍 ${escapeHtml(d.loc)}</div>
+        <div class="meta">
+          <div class="rating">Naya listing</div>
+          <button class="contact-btn" onclick="alert('Call: ${escapeHtml(d.phone)}')">Contact</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  renderChips();
+
+  // PWA install support
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBtn').style.display = 'inline-block';
+  });
+
+  function installApp() {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
+</script>
+
+</body>
+</html>
